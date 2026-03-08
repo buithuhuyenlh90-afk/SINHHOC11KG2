@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Sinh Học 11 - Cánh Diều</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;800&display=swap');
+        body { font-family: 'Lexend', sans-serif; background-color: #f8fafc; }
+        .timer-progress { transition: width 1s linear; }
+        .btn-grid.done { background-color: #10b981 !important; color: white; border-color: #059669; }
+        .btn-grid.active { border: 3px solid #3b82f6; transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+        .answer-btn:active { transform: scale(0.98); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+    <!-- Container chính -->
+    <div id="app" class="max-w-xl mx-auto min-h-screen flex flex-col p-4">
+        
+        <!-- MÀN HÌNH BẮT ĐẦU -->
+        <div id="start-screen" class="flex-1 flex flex-col items-center justify-center text-center space-y-8 py-10">
+            <div class="space-y-2">
+                <h1 class="text-4xl font-extrabold text-blue-600 tracking-tight leading-tight">SINH HỌC 11<br>CÁNH DIỀU</h1>
+                <p class="text-slate-500 font-medium">Ôn tập Bài 13, 14, 15</p>
+            </div>
+            
+            <div class="w-full space-y-4">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2 text-left">Họ và Tên học sinh:</label>
+                    <input type="text" id="input-name" placeholder="Ví dụ: Nguyễn Văn A" 
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-lg">
+                </div>
+                <button onclick="handleStart()" 
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-blue-200 transition-all active:scale-95 text-xl">
+                    BẮT ĐẦU LÀM BÀI
+                </button>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH CHỌN CÂU HỎI -->
+        <div id="main-screen" class="hidden flex-1 flex flex-col">
+            <header class="mb-6">
+                <div class="flex justify-between items-end">
+                    <div>
+                        <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Học sinh</p>
+                        <h2 id="user-display-name" class="text-xl font-bold text-slate-800">---</h2>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Tiến độ</p>
+                        <p class="text-xl font-bold text-blue-600"><span id="count-done">0</span>/25</p>
+                    </div>
+                </div>
+            </header>
+
+            <div class="flex-1 bg-white rounded-3xl p-4 shadow-sm border border-slate-200">
+                <p class="text-center text-slate-400 text-sm mb-4">Chọn một ô câu hỏi để trả lời</p>
+                <div id="question-grid" class="grid grid-cols-5 gap-3">
+                    <!-- 25 nút câu hỏi -->
+                </div>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH CÂU HỎI -->
+        <div id="quiz-screen" class="hidden flex-1 flex flex-col">
+            <div class="flex items-center justify-between mb-6">
+                <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-bold">Câu <span id="q-label">1</span></span>
+                <div class="flex items-center space-x-2 text-orange-600 font-black text-xl">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span id="timer-text">45</span>
+                </div>
+            </div>
+
+            <div class="w-full bg-slate-200 h-2 rounded-full mb-8 overflow-hidden">
+                <div id="timer-bar" class="timer-progress h-full bg-orange-500 w-full"></div>
+            </div>
+
+            <h3 id="question-text" class="text-xl font-bold text-slate-800 mb-8 leading-snug">Nội dung câu hỏi?</h3>
+
+            <div id="options-list" class="space-y-3">
+                <!-- 4 phương án -->
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH KẾT QUẢ -->
+        <div id="result-screen" class="hidden flex-1 flex flex-col pb-10">
+            <div class="text-center space-y-4 mb-10">
+                <h2 class="text-3xl font-black text-slate-800">KẾT QUẢ</h2>
+                <div class="inline-flex flex-col items-center bg-blue-600 text-white p-8 rounded-full w-48 h-48 justify-center shadow-xl shadow-blue-200">
+                    <span class="text-5xl font-black" id="final-score">0.0</span>
+                    <span class="text-sm font-bold opacity-80 mt-1 uppercase">Điểm / 10</span>
+                </div>
+                <p class="text-slate-500 font-medium italic">"Học tập là hạt giống của kiến thức!"</p>
+            </div>
+
+            <div class="flex-1 space-y-4">
+                <h4 class="font-bold text-slate-800 border-b pb-2">Danh sách giải thích câu sai:</h4>
+                <div id="review-list" class="space-y-4 overflow-y-auto max-h-[40vh] pr-2">
+                    <!-- Review giải thích -->
+                </div>
+            </div>
+
+            <button onclick="location.reload()" class="mt-8 bg-slate-800 text-white font-bold py-4 rounded-2xl w-full">
+                THỬ SỨC LẠI
+            </button>
+        </div>
+
+    </div>
+
+    <!-- MODAL PHẢN HỒI -->
+    <div id="feedback-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-6">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-8 text-center shadow-2xl transform transition-all scale-95">
+            <div id="fb-icon" class="text-6xl mb-4"></div>
+            <h3 id="fb-title" class="text-2xl font-black mb-2"></h3>
+            <p id="fb-msg" class="text-slate-600 mb-6 font-medium leading-relaxed"></p>
+            <div id="fb-explanation" class="text-left bg-slate-50 p-4 rounded-xl text-sm text-slate-700 mb-6 hidden border border-slate-100"></div>
+            <button onclick="closeFeedback()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl shadow-lg">TIẾP TỤC</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            // Mức độ Nhận biết (13 câu)
+            { q: "Cung phản xạ ở động vật bao gồm mấy khâu cơ bản?", a: ["3 khâu", "4 khâu", "5 khâu", "6 khâu"], c: 2, t: "R", exp: "Theo sơ đồ Bài 13, cung phản xạ gồm 5 khâu: Thụ thể, Đường dẫn truyền vào, Trung ương thần kinh, Đường dẫn truyền ra và Cơ quan trả lời." },
+            { q: "Hình thức cảm ứng của động vật đơn bào (Amoeba, Paramecium) là gì?", a: ["Co rút cục bộ", "Phản ứng toàn thân", "Phản xạ không điều kiện", "Phản xạ có điều kiện"], c: 1, t: "R", exp: "Động vật đơn bào chưa có hệ thần kinh nên phản ứng bằng cách co rút chất nguyên sinh hoặc di chuyển toàn bộ cơ thể." },
+            { q: "Hệ thần kinh dạng lưới đặc trưng cho nhóm động vật nào?", a: ["Thủy tức", "Giun đất", "Côn trùng", "Người"], c: 0, t: "R", exp: "Thủy tức có hệ thần kinh dạng lưới, các tế bào thần kinh nằm rải rác và liên kết với nhau thành mạng lưới." },
+            { q: "Hệ thần kinh của Giun đất và Côn trùng thuộc dạng nào?", a: ["Dạng lưới", "Dạng ống", "Dạng chuỗi hạch", "Chưa có hệ thần kinh"], c: 2, t: "R", exp: "Theo sơ đồ tiến hóa Bài 13, Giun đất và Côn trùng có các tế bào thần kinh tập trung thành các hạch thần kinh dọc cơ thể." },
+            { q: "Hệ thần kinh dạng ống có cấu trúc gồm những bộ phận nào?", a: ["Hạch não và hạch bụng", "Mạng lưới tế bào rải rác", "Thần kinh trung ương và ngoại biên", "Chỉ có não bộ"], c: 2, t: "R", exp: "Hệ thần kinh dạng ống (ở người) gồm thần kinh trung ương (Não, tủy sống) và thần kinh ngoại biên." },
+            { q: "Tập tính bẩm sinh có đặc điểm nào sau đây?", a: ["Hình thành qua học tập", "Có tính di truyền, bền vững", "Dễ dàng mất đi", "Thay đổi theo kinh nghiệm"], c: 1, t: "R", exp: "Tập tính bẩm sinh được quy định bởi di truyền, sinh ra đã có và mang tính bền vững (Ví dụ: Nhện giăng tơ)." },
+            { q: "Hình thức học tập 'In vết' thường thấy ở giai đoạn nào?", a: ["Giai đoạn trưởng thành", "Giai đoạn mới sinh", "Giai đoạn già yếu", "Bất kỳ lúc nào"], c: 1, t: "R", exp: "In vết thường diễn ra ở con non mới nở đi theo vật chuyển động đầu tiên chúng nhìn thấy." },
+            { q: "Sinh trưởng ở sinh vật là quá trình:", a: ["Tạo mới cơ quan", "Phân hóa tế bào", "Tăng kích thước và khối lượng", "Thay đổi chức năng sinh lý"], c: 2, t: "R", exp: "Sinh trưởng là sự tăng lên về kích thước và khối lượng cơ thể do tăng số lượng và kích thước tế bào." },
+            { q: "Vòng đời (Life cycle) được hiểu là:", a: ["Thời gian từ sinh đến chết", "Trình tự các giai đoạn sinh ra đến khi sinh sản", "Quá trình lão hóa", "Giai đoạn bào thai"], c: 1, t: "R", exp: "Vòng đời là trình tự các giai đoạn mà sinh vật trải qua từ khi sinh ra đến khi trưởng thành và có khả năng sinh sản." },
+            { q: "Tuổi thọ của sinh vật là:", a: ["Thời gian từ khi sinh đến khi chết", "Giai đoạn sinh sản", "Thời gian tăng kích thước", "Thời gian phát triển phôi"], c: 0, t: "R", exp: "Tuổi thọ là khoảng thời gian sống của một cá thể sinh vật tính từ lúc sinh ra cho đến khi chết đi." },
+            { q: "Loại động vật nào có tuổi thọ tính bằng vài giờ đến vài ngày?", a: ["Người", "Cây Baobab", "Côn trùng (như thiêu thân)", "Rùa biển"], c: 2, t: "R", exp: "Hình ảnh Bài 15 minh họa côn trùng có tuổi thọ ngắn (vài giờ - vài ngày) so với người hoặc cây cổ thụ." },
+            { q: "Vai trò của tập tính 'tránh kẻ thù' giúp động vật:", a: ["Sinh sản tốt hơn", "Duy trì nòi giống", "Tồn tại và bảo vệ cơ thể", "Tìm bạn tình"], c: 2, t: "R", exp: "Tập tính tránh kẻ thù giúp động vật tự bảo vệ mình để sống sót trong môi trường tự nhiên." },
+            { q: "Đặc điểm của phản xạ không điều kiện là:", a: ["Có tính bền vững, di truyền", "Phải qua học tập mới có", "Không có tính loài", "Dễ mất nếu không củng cố"], c: 0, t: "R", exp: "Phản xạ không điều kiện là bẩm sinh, di truyền và có tính bền vững (Ví dụ: Rụt tay khi chạm vật nóng)." },
+
+            // Mức độ Thông hiểu (12 câu)
+            { q: "Tại sao phản ứng của hệ thần kinh dạng chuỗi hạch lại chính xác hơn dạng lưới?", a: ["Vì có não bộ lớn", "Vì phản ứng cục bộ tại hạch", "Vì tế bào nằm rải rác", "Vì không cần cung phản xạ"], c: 1, t: "U", exp: "Trong hệ thần kinh dạng hạch, mỗi hạch điều khiển một vùng cơ thể nên phản ứng cục bộ, chính xác và tiết kiệm năng lượng hơn." },
+            { q: "Trong cung phản xạ, nếu khâu số 4 (đường dẫn truyền ra) bị hỏng thì:", a: ["Không nhận được kích thích", "Không xử lý được thông tin", "Nhận được kích thích nhưng không trả lời được", "Phản ứng vẫn diễn ra bình thường"], c: 2, t: "U", exp: "Khâu 4 dẫn truyền lệnh từ trung ương đến cơ quan trả lời. Nếu hỏng, lệnh không đến được cơ quan nên không thể thực hiện phản ứng." },
+            { q: "Tại sao tập tính học được ở động vật bậc cao lại rất phong phú?", a: ["Do hệ thần kinh phát triển", "Do sống lâu hơn", "Do gen quy định nhiều hơn", "Do ít kẻ thù hơn"], c: 0, t: "U", exp: "Động vật bậc cao có hệ thần kinh (đặc biệt là vỏ não) phát triển, cho phép chúng học tập và tích lũy nhiều kinh nghiệm phức tạp." },
+            { q: "Học liên hệ (Điều kiện hóa đáp ứng) giúp động vật:", a: ["Bỏ qua kích thích vô hại", "Kết nối các kích thích khác nhau", "Tìm đường về tổ", "Mặc định đi theo mẹ"], c: 1, t: "U", exp: "Ví dụ: Tiếng chuông (kích thích trung tính) liên kết với thức ăn giúp động vật hình thành tập tính học được mới." },
+            { q: "Quá trình phát triển bao gồm sinh trưởng và:", a: ["Sự giảm kích thước", "Phân hóa tế bào và phát sinh hình thái", "Sự chết của tế bào", "Chỉ tăng khối lượng"], c: 1, t: "U", exp: "Phát triển là quá trình biến đổi bao gồm 3 khâu: Sinh trưởng, Phân hóa tế bào và Phát sinh hình thái cơ quan." },
+            { q: "Mối quan hệ giữa Sinh trưởng và Phát triển là gì?", a: ["Độc lập hoàn toàn", "Phát triển tạo cơ sở cho sinh trưởng", "Sinh trưởng tạo cơ sở cho phát triển", "Không có mối quan hệ"], c: 2, t: "U", exp: "Sinh trưởng giúp tăng khối lượng và số lượng tế bào, tạo điều kiện cho sự phân hóa và hình thành cơ quan (Phát triển)." },
+            { q: "Tại sao bướm trải qua 'biến thái hoàn toàn' lại có vòng đời phức tạp?", a: ["Để thích nghi môi trường khác nhau", "Để sinh trưởng nhanh hơn", "Để tránh kẻ thù", "Cả A và C đúng"], c: 3, t: "U", exp: "Các giai đoạn (sâu, nhộng, bướm) có hình thái và lối sống khác nhau giúp giảm cạnh tranh nguồn sống và tránh kẻ thù hiệu quả." },
+            { q: "Tác hại lớn nhất của thuốc lá và rượu đến hệ thần kinh là gì?", a: ["Làm tăng nhịp tim", "Gây nghiện và phá hủy cấu trúc não", "Làm đẹp da", "Tăng khả năng học tập"], c: 1, t: "U", exp: "Chất kích thích gây nghiện, làm suy giảm trí nhớ, gây run tay chân và làm thay đổi cấu trúc, chức năng của não bộ." },
+            { q: "Ứng dụng tập tính trong chăn nuôi nhằm mục đích chính là:", a: ["Giảm chi phí thức ăn", "Dễ quản lý và tăng năng suất", "Làm vật nuôi sợ hãi", "Để vật nuôi tự tìm mồi"], c: 1, t: "U", exp: "Dạy vật nuôi các tập tính tốt (về chuồng đúng giờ, ăn đúng chỗ) giúp việc quản lý thuận tiện và hiệu quả hơn." },
+            { q: "Một con chó biết làm xiếc là kết quả của hình thức học tập nào?", a: ["In vết", "Quen nhờn", "Học liên hệ (rèn luyện)", "Học bẩm sinh"], c: 2, t: "U", exp: "Dạy chó làm trò dựa trên việc rèn luyện thường xuyên và thưởng phạt để hình thành các phản xạ có điều kiện phức tạp." },
+            { q: "Tại sao cây cổ thụ (Baobab) có thể sống hàng nghìn năm?", a: ["Do sinh trưởng liên tục", "Do khả năng thích nghi cao", "Do cấu trúc bền vững", "Cả 3 phương án trên"], c: 3, t: "U", exp: "Sự kết hợp giữa sinh trưởng, cấu trúc thích nghi và khả năng chống chịu giúp các loài cây này có tuổi thọ vượt trội." },
+            { q: "Việc học sinh ngủ đủ 8 tiếng/ngày có ý nghĩa gì đối với cảm ứng?", a: ["Tăng kích thước não bộ", "Giúp hệ thần kinh phục hồi và minh mẫn", "Tăng khả năng bẩm sinh", "Không có ý nghĩa gì"], c: 1, t: "U", exp: "Ngủ đủ giấc giúp các tế bào thần kinh hồi phục, tăng khả năng tiếp nhận và xử lý kích thích (cảm ứng) tốt hơn." }
+        ];
+
+        let userName = "";
+        let answeredQuestions = [];
+        let currentQIndex = -1;
+        let score = 0;
+        let timer;
+        let timeLeft = 45;
+        let userRecords = [];
+
+        function handleStart() {
+            const name = document.getElementById('input-name').value.trim();
+            if (name === "") {
+                alert("Vui lòng nhập tên của bạn trước khi bắt đầu!");
+                return;
+            }
+            userName = name;
+            document.getElementById('user-display-name').innerText = userName;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('main-screen').classList.remove('hidden');
+            initGrid();
+        }
+
+        function initGrid() {
+            const grid = document.getElementById('question-grid');
+            grid.innerHTML = "";
+            for (let i = 0; i < 25; i++) {
+                const btn = document.createElement('button');
+                btn.innerText = i + 1;
+                btn.id = `btn-q-${i}`;
+                btn.className = "btn-grid aspect-square flex items-center justify-center font-bold text-lg rounded-xl border-2 border-slate-200 text-slate-400 bg-white transition-all";
+                btn.onclick = () => selectQuestion(i);
+                grid.appendChild(btn);
+            }
+        }
+
+        function selectQuestion(index) {
+            if (answeredQuestions.includes(index)) return;
+            
+            currentQIndex = index;
+            document.getElementById('main-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            
+            // UI Update
+            document.getElementById('q-label').innerText = index + 1;
+            document.getElementById('question-text').innerText = questions[index].q;
+            
+            const optionsBox = document.getElementById('options-list');
+            optionsBox.innerHTML = "";
+            
+            questions[index].a.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "answer-btn w-full text-left p-4 rounded-xl border-2 border-slate-100 bg-white hover:border-blue-400 hover:bg-blue-50 transition-all font-medium flex items-start space-x-3";
+                btn.innerHTML = `
+                    <span class="flex-shrink-0 w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-500 uppercase">${String.fromCharCode(65+idx)}</span>
+                    <span>${opt}</span>
+                `;
+                btn.onclick = () => submitAnswer(idx);
+                optionsBox.appendChild(btn);
+            });
+
+            startTimer();
+        }
+
+        function startTimer() {
+            timeLeft = 45;
+            document.getElementById('timer-text').innerText = timeLeft;
+            document.getElementById('timer-bar').style.width = "100%";
+            document.getElementById('timer-bar').className = "timer-progress h-full bg-blue-500 w-full";
+            
+            clearInterval(timer);
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer-text').innerText = timeLeft;
+                document.getElementById('timer-bar').style.width = (timeLeft/45*100) + "%";
+                
+                if (timeLeft <= 10) {
+                    document.getElementById('timer-bar').classList.replace('bg-blue-500', 'bg-orange-500');
+                }
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    submitAnswer(-1); // Hết giờ = Sai
+                }
+            }, 1000);
+        }
+
+        function submitAnswer(idx) {
+            clearInterval(timer);
+            const q = questions[currentQIndex];
+            const isCorrect = (idx === q.c);
+            
+            if (isCorrect) score += 0.4;
+            
+            answeredQuestions.push(currentQIndex);
+            userRecords.push({
+                qIdx: currentQIndex,
+                userChoice: idx,
+                isCorrect: isCorrect
+            });
+
+            // Update Grid Button
+            const gridBtn = document.getElementById(`btn-q-${currentQIndex}`);
+            gridBtn.classList.add('done');
+            document.getElementById('count-done').innerText = answeredQuestions.length;
+
+            showFeedback(isCorrect, q);
+        }
+
+        function showFeedback(isCorrect, q) {
+            const modal = document.getElementById('feedback-modal');
+            const icon = document.getElementById('fb-icon');
+            const title = document.getElementById('fb-title');
+            const msg = document.getElementById('fb-msg');
+            const exp = document.getElementById('fb-explanation');
+
+            if (isCorrect) {
+                icon.innerText = "🎉";
+                title.innerText = "CHÍNH XÁC!";
+                title.className = "text-2xl font-black mb-2 text-green-600";
+                msg.innerText = "Tuyệt vời, bạn nắm kiến thức rất chắc chắn!";
+                exp.classList.add('hidden');
+            } else {
+                icon.innerText = "💡";
+                title.innerText = "CỐ GẮNG LÊN!";
+                title.className = "text-2xl font-black mb-2 text-orange-500";
+                msg.innerText = "Đừng nản lòng, hãy xem lời giải bên dưới để hiểu rõ hơn nhé.";
+                exp.innerHTML = `<strong>Lời giải:</strong> ${q.exp}`;
+                exp.classList.remove('hidden');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeFeedback() {
+            document.getElementById('feedback-modal').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.add('hidden');
+            
+            if (answeredQuestions.length === 25) {
+                showResult();
+            } else {
+                document.getElementById('main-screen').classList.remove('hidden');
+            }
+        }
+
+        function showResult() {
+            document.getElementById('main-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            document.getElementById('final-score').innerText = score.toFixed(1);
+            
+            const reviewBox = document.getElementById('review-list');
+            reviewBox.innerHTML = "";
+
+            const wrongs = userRecords.filter(r => !r.isCorrect);
+            if (wrongs.length === 0) {
+                reviewBox.innerHTML = "<div class='p-4 bg-green-50 text-green-700 rounded-xl font-bold text-center'>Chúc mừng! Bạn đạt điểm tuyệt đối 10/10!</div>";
+            } else {
+                wrongs.forEach(w => {
+                    const qData = questions[w.qIdx];
+                    const div = document.createElement('div');
+                    div.className = "bg-white p-4 rounded-xl border border-slate-200 shadow-sm";
+                    div.innerHTML = `
+                        <p class="font-bold text-slate-800 mb-1">Câu ${w.qIdx + 1}: ${qData.q}</p>
+                        <p class="text-sm text-red-500 mb-2">Đáp án đúng: ${qData.a[qData.c]}</p>
+                        <p class="text-xs text-slate-600 italic">Giải thích: ${qData.exp}</p>
+                    `;
+                    reviewBox.appendChild(div);
+                });
+            }
+        }
+    </script>
+</body>
+</html>
